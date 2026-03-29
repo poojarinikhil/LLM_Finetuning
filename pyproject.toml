@@ -1,0 +1,8 @@
+[project]
+name = "llm-finetuning"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.12"
+dependencies = [
+    "pymupdf>=1.27.2",
+]

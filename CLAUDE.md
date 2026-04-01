@@ -1,136 +1,92 @@
-# Inspira Enterprise — ChatML Dataset Generator
+# Inspira Enterprise — LLM Fine-tuning Project
 
-## Project Overview
-This project converts 2 large PDF documents from Inspira Enterprise into a
-ChatML-style fine-tuning dataset for Unsloth LLM fine-tuning.
-The goal is to train a custom AI assistant that answers questions about
-Inspira Enterprise accurately and professionally.
-
-## Company Details
-- **Name:** Inspira Enterprise
-- **Website:** inspiraenterprise.com
-- **Language:** English
-- **PDF Size:** Large (50+ pages each)
+## Project Goal
+Fine-tune a small LLM (using Unsloth) to act as an AI assistant
+for Inspira Enterprise (inspiraenterprise.com). The model should answer questions
+about the company's background, services, clients, and provide support — trained
+entirely on Inspira's own company data.
 
 ---
 
-## Project Folder Structure
+## ✅ What Has Been Completed
+
+### Phase 1 — Dataset Generation (DONE)
+- Extracted text from 2 large Inspira Enterprise PDF documents (50+ pages each)
+- Converted all content into ChatML-style fine-tuning conversations
+- Generated and validated a 1,008-conversation dataset across 4 categories
+
+### Validated Dataset (inspira_dataset/)
+| File | Rows | Status |
+|---|---|---|
+| company_info.jsonl | 252 | ✅ All valid |
+| products_services.jsonl | 252 | ✅ All valid |
+| technical_support_faqs.jsonl | 252 | ✅ All valid |
+| clients.jsonl | 252 | ✅ All valid |
+| **Total** | **1,008** | **✅ Ready** |
+
+All 1,008 rows passed validation:
+- Valid JSON on every row
+- Correct ChatML structure (system + user + assistant roles)
+- No assistant response under 20 words
+- Zero invalid rows
+
+---
+
+## 📁 Current Project Structure
+
 ```
-LLM_Finetuning/
-├── CLAUDE.md                        ← You are here
+inspira-dataset/
+├── CLAUDE.md                         ← You are here
 ├── pdfs/
-│   ├── Inspira Overview 2.pdf             ← Source PDF 1
-│   └── Inspira Services.pdf             ← Source PDF 2
+│   ├── Inspira Overview 2.pdf              ← 
+│   ├── Inspira Services.pdf              ← 
+│   └── website_content.txt              ← 
 ├── scripts/
-│   ├── extract_text.py              ← Step 1: PDF → raw_text.txt
-│   ├── generate_dataset.py          ← Step 2: raw_text.txt → .jsonl files
-│   └── validate_dataset.py          ← Step 3: Validate all .jsonl files
-├── raw_text.txt                     ← Intermediate file (can delete after dataset is done)
+│   ├── extract_text.py               ← Phase 1 script (DONE, ignore)
+│   ├── generate_dataset.py           ← Phase 1 script (DONE, ignore)
+│   └── validate_dataset.py           ← Phase 1 script (DONE, ignore)
+├── raw_text.txt                      ← Intermediate file (can delete)
 └── inspira_dataset/
-    ├── company_info.jsonl
-    ├── products_services.jsonl
-    ├── technical_support_faqs.jsonl
-    └── clients.jsonl
+    ├── company_info.jsonl            ← 252 rows ✅
+    ├── products_services.jsonl       ← 252 rows ✅
+    ├── technical_support_faqs.jsonl  ← 252 rows ✅
+    └── clients.jsonl                 ← 252 rows ✅
 ```
 
 ---
 
-## Non-Negotiable Rules (Follow Every Session)
+## 🎯 What We Are Doing Next — Phase 2: Fine-tuning
 
-1. **NEVER load entire PDF or raw_text.txt into memory/context at once**
-2. **Always process raw_text.txt in chunks of 2500 words maximum**
-3. **Always append to .jsonl files immediately after processing each chunk**
-4. **Never hallucinate — only use information present in the PDFs**
-5. **Confirm completion of each step before moving to the next**
-6. **If context is running low, save progress and stop — do not rush**
-7. **Every .jsonl row must be valid JSON on a single line**
+### Objective
+Fine-tune a base LLM on the 1,008-conversation dataset using **Unsloth** on
+**Google Colab** (free T4 GPU). The output will be a LoRA adapter that makes
+the model behave as Inspira's AI assistant.
 
----
+### Chosen Approach
+- **Framework:** Unsloth (2x faster training, 50-80% less VRAM than standard HuggingFace)
+- **Training method:** QLoRA (4-bit quantized LoRA — efficient, runs on free Colab GPU)
+- **Platform:** Google Colab (free T4 GPU) or Colab Pro
+- **Base model:** One of the following (to be decided based on GPU availability):
+  - `unsloth/llama-3.1-8b-instruct` (recommended — best quality)
+  - `unsloth/mistral-7b-instruct-v0.3` (good alternative)
+  - `unsloth/Qwen2.5-7B-Instruct` (lightweight option)
 
-## Python Libraries to Use
-- `pymupdf` (fitz) — PDF text extraction
-- `json` — standard library
-- `os`, `pathlib` — standard library
-- `re` — standard library for text cleaning
-
-Install command:
-```bash
-pip install pymupdf
-```
-
----
-
-## Dataset Categories & Output Files
-
-| Category | Output File | What to Include |
-|---|---|---|
-| Company Info | company_info.jsonl | About us, founding story, mission, vision, team, location, achievements, history |
-| Products & Services | products_services.jsonl | Service names, features, offerings, solutions, packages, what Inspira does |
-| Technical Support & FAQs | technical_support_faqs.jsonl | How-to guides, troubleshooting, processes, common questions, steps |
-| Clients | clients.jsonl | Client names, case studies, testimonials, industries served, portfolio, partnerships |
-
-**If a chunk covers multiple categories → split into separate conversations per category.**
-
----
-
-## System Prompt (Use This Exactly in Every Conversation Row)
-
-```
-You are a knowledgeable and professional AI assistant for Inspira Enterprise
-(inspiraenterprise.com). You help users understand the company's background,
-services, clients, and answer any support or general questions. Always be
-helpful, concise, and accurate. Represent the Inspira brand with confidence
-and warmth. If you are unsure about something, direct the user to
-inspiraenterprise.com or suggest they contact the Inspira team directly.
-```
-
----
-
-## ChatML Conversation Format
-
-### Single-turn (most common):
+### Dataset Format Used
+ChatML format — each row in the .jsonl files looks like this:
 ```json
 {
   "conversations": [
     {
       "role": "system",
-      "content": "You are a knowledgeable and professional AI assistant for Inspira Enterprise (inspiraenterprise.com)..."
+      "content": "You are a knowledgeable and professional AI assistant for Inspira Enterprise (inspiraenterprise.com). You help users understand the company's background, services, clients, and answer any support or general questions. Always be helpful, concise, and accurate. Represent the Inspira brand with confidence and warmth. If you are unsure about something, direct the user to inspiraenterprise.com or suggest they contact the Inspira team directly."
     },
     {
       "role": "user",
-      "content": "A natural question a customer or visitor would ask"
+      "content": "User question here"
     },
     {
       "role": "assistant",
-      "content": "A detailed, accurate answer based strictly on the PDF content"
-    }
-  ]
-}
-```
-
-### Multi-turn (for processes, onboarding, follow-ups):
-```json
-{
-  "conversations": [
-    {
-      "role": "system",
-      "content": "You are a knowledgeable and professional AI assistant for Inspira Enterprise..."
-    },
-    {
-      "role": "user",
-      "content": "Opening question"
-    },
-    {
-      "role": "assistant",
-      "content": "First response"
-    },
-    {
-      "role": "user",
-      "content": "Follow-up question"
-    },
-    {
-      "role": "assistant",
-      "content": "Follow-up response"
+      "content": "Assistant answer here"
     }
   ]
 }
@@ -138,80 +94,135 @@ inspiraenterprise.com or suggest they contact the Inspira team directly.
 
 ---
 
-## Conversation Generation Rules
+## 🔧 Phase 2 Task List
 
-- Rephrase content as natural Q&A — **never copy raw text directly**
-- Generate **3 to 5 conversations per topic/concept** from each chunk
-- **Vary user question styles:** formal, casual, short, detailed
-- Keep assistant responses **factual and grounded in PDF content only**
-- Each conversation must be **self-contained** (makes sense without context)
-- Use **multi-turn format** for topics involving processes or back-and-forth
-- **Never hallucinate** or add information not present in the PDFs
-- Assistant responses should be **minimum 20 words**, ideally 50-150 words
-
----
-
-## Processing Steps (Run in Order)
-
-### Step 1 — Extract PDF Text
-Run `scripts/extract_text.py`
-- Extracts text from both PDFs using PyMuPDF
-- Cleans text (removes page numbers, excess whitespace, headers/footers)
-- Saves to `raw_text.txt`
-- Prints total word count on completion
-
-### Step 2 — Generate Dataset
-Run `scripts/generate_dataset.py`
-- Reads `raw_text.txt` in **2500-word chunks**
-- Classifies each chunk into 1 or more categories
-- Generates 3-5 ChatML conversations per chunk
-- Appends immediately to the correct `.jsonl` file
-- Prints live progress: `"Processed chunk X/Y → saved to category_name.jsonl"`
-- Prints final summary: total conversations per file + grand total
-
-### Step 3 — Validate Dataset
-Run `scripts/validate_dataset.py`
-- Opens each `.jsonl` file
-- Validates every row is valid JSON
-- Validates every row has system + user + assistant roles
-- Checks no assistant response is empty or under 20 words
-- Prints report:
-  - `"✅ company_info.jsonl — 120 valid rows"`
-  - `"❌ clients.jsonl — 3 invalid rows (lines: 45, 67, 89)"`
+- [ ] Upload all 4 .jsonl files to Google Colab or HuggingFace Dataset
+- [ ] Set up Unsloth fine-tuning notebook on Google Colab
+- [ ] Merge all 4 .jsonl files into a single combined_dataset.jsonl for training
+- [ ] Configure LoRA hyperparameters (r=16, lora_alpha=16, target_modules)
+- [ ] Run training and monitor loss
+- [ ] Test the fine-tuned model with sample Inspira questions
+- [ ] Save and export the LoRA adapter
+- [ ] (Optional) Push adapter to HuggingFace Hub
 
 ---
 
-## Target Dataset Size
+## 🧠 Key Technical Decisions Already Made
 
-| File | Minimum | Ideal |
+| Decision | Choice | Reason |
 |---|---|---|
-| company_info.jsonl | 50 | 100+ |
-| products_services.jsonl | 50 | 100+ |
-| technical_support_faqs.jsonl | 50 | 100+ |
-| clients.jsonl | 30 | 60+ |
-| **Total** | **180** | **360+** |
+| Fine-tuning framework | Unsloth | 2x faster, less VRAM, free Colab compatible |
+| Training method | QLoRA (4-bit) | Runs on free T4 GPU, efficient |
+| Dataset format | ChatML | Best supported by Unsloth's SFTTrainer |
+| Dataset size | 1,008 conversations | Good quality for domain-specific fine-tuning |
+| Categories | 4 (company, products, support, clients) | Covers all Inspira content areas |
+| Language | English | PDFs were in English |
 
 ---
 
-## Resuming After Context Reset
+## 📋 Unsloth Fine-tuning — Key Code Reference
 
-If the session resets mid-task:
-1. Read this `CLAUDE.md` first
-2. Check which `.jsonl` files exist and count current rows with:
-   ```bash
-   wc -l inspira_dataset/*.jsonl
-   ```
-3. Check how much of `raw_text.txt` has been processed by reviewing
-   the last printed progress log
-4. Resume from the last unprocessed chunk — do not reprocess completed chunks
+### Install
+```python
+%%capture
+!pip install unsloth
+!pip install --upgrade --no-cache-dir "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git"
+```
+
+### Load Model
+```python
+from unsloth import FastLanguageModel
+
+model, tokenizer = FastLanguageModel.from_pretrained(
+    model_name = "unsloth/llama-3.1-8b-instruct",
+    max_seq_length = 2048,
+    dtype = None,
+    load_in_4bit = True,
+)
+```
+
+### Add LoRA Adapters
+```python
+model = FastLanguageModel.get_peft_model(
+    model,
+    r = 16,
+    target_modules = ["q_proj", "k_proj", "v_proj", "o_proj",
+                      "gate_proj", "up_proj", "down_proj"],
+    lora_alpha = 16,
+    lora_dropout = 0,
+    bias = "none",
+    use_gradient_checkpointing = "unsloth",
+    random_state = 42,
+)
+```
+
+### Load Dataset
+```python
+from datasets import load_dataset
+
+dataset = load_dataset("json", data_files={
+    "train": [
+        "inspira_dataset/company_info.jsonl",
+        "inspira_dataset/products_services.jsonl",
+        "inspira_dataset/technical_support_faqs.jsonl",
+        "inspira_dataset/clients.jsonl",
+    ]
+})
+```
+
+### Training
+```python
+from trl import SFTTrainer
+from transformers import TrainingArguments
+import torch
+
+trainer = SFTTrainer(
+    model = model,
+    tokenizer = tokenizer,
+    train_dataset = dataset["train"],
+    dataset_text_field = "conversations",
+    max_seq_length = 2048,
+    args = TrainingArguments(
+        per_device_train_batch_size = 2,
+        gradient_accumulation_steps = 4,
+        warmup_steps = 5,
+        max_steps = 60,
+        learning_rate = 2e-4,
+        fp16 = not torch.cuda.is_bf16_supported(),
+        bf16 = torch.cuda.is_bf16_supported(),
+        logging_steps = 1,
+        output_dir = "outputs",
+        optim = "adamw_8bit",
+        seed = 42,
+    ),
+)
+trainer.train()
+```
 
 ---
 
-## Final Deliverables Checklist
+## 💡 Important Notes for This New Device / Session
 
-- [ ] `inspira_dataset/company_info.jsonl` — 100+ rows
-- [ ] `inspira_dataset/products_services.jsonl` — 100+ rows
-- [ ] `inspira_dataset/technical_support_faqs.jsonl` — 100+ rows
-- [ ] `inspira_dataset/clients.jsonl` — 60+ rows
-- [ ] All files pass validation script with zero errors
-- [ ] `raw_text.txt` can be deleted after validation passes
+1. **Phase 1 is fully complete** — do not re-run any Phase 1 scripts
+2. **Dataset is validated** — do not modify the .jsonl files
+3. **Primary goal now** is writing and running the Unsloth Colab notebook
+4. The system prompt used in training every conversation is:
+   > *"You are a knowledgeable and professional AI assistant for Inspira Enterprise (inspiraenterprise.com)..."*
+5. Keep the 4 .jsonl files separate when uploading to HuggingFace (easier to debug per category if model underperforms)
+6. Target metric: training loss should decrease steadily and settle below 1.0
+7. After training, always test the model with at least 5 sample Inspira questions before saving
+
+---
+
+## 🚀 First Thing To Do — Tell Claude Code This
+
+```
+Read CLAUDE.md. Phase 1 (dataset generation) is fully complete.
+We have 1,008 validated ChatML conversations across 4 .jsonl files
+in the inspira_dataset/ folder. We are now starting Phase 2.
+Help me write a complete Google Colab notebook to fine-tune an LLM
+using Unsloth on this dataset. The notebook should handle: installing
+dependencies, loading the model, loading and merging the 4 dataset
+files, configuring LoRA, running training, testing the model, and
+saving the adapter.
+```
